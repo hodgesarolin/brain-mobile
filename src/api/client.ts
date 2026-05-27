@@ -3,6 +3,13 @@ import { LoginResponse, Session, Transcript, AbortResponse, HealthResponse, Chat
 
 const TOKEN_KEY = 'brain_auth_token';
 const SERVER_KEY = 'brain_server_url';
+const CHAT_MODEL_KEY = 'brain_chat_model';
+
+export type ChatModelPreference =
+  | 'claude-opus-4-7'
+  | 'claude-opus-4-6'
+  | 'claude-sonnet-4-5-20250929'
+  | 'qwen-local';
 
 // ── XHR-based fetch replacement ──
 // React Native's Hermes fetch polyfill doesn't route through iOS VPN tunnel
@@ -92,6 +99,23 @@ async function setToken(token: string): Promise<void> {
 
 export async function clearToken(): Promise<void> {
   await SecureStore.deleteItemAsync(TOKEN_KEY);
+}
+
+export async function getChatModelPreference(): Promise<ChatModelPreference> {
+  const stored = await SecureStore.getItemAsync(CHAT_MODEL_KEY);
+  switch (stored) {
+    case 'claude-opus-4-7':
+    case 'claude-opus-4-6':
+    case 'claude-sonnet-4-5-20250929':
+    case 'qwen-local':
+      return stored;
+    default:
+      return 'claude-opus-4-7';
+  }
+}
+
+export async function setChatModelPreference(model: ChatModelPreference): Promise<void> {
+  await SecureStore.setItemAsync(CHAT_MODEL_KEY, model);
 }
 
 export async function isAuthenticated(): Promise<boolean> {
@@ -290,6 +314,7 @@ export async function streamChat(
   onEvent: (event: ChatStreamEvent) => void,
   options?: {
     model?: string;
+    useLocal?: boolean;
     tools?: boolean;
     signal?: AbortSignal;
   },
@@ -374,6 +399,7 @@ export async function streamChat(
       message,
       sessionId,
       model: options?.model,
+      useLocal: options?.useLocal === true,
       tools: options?.tools ?? true,
     }));
   });
