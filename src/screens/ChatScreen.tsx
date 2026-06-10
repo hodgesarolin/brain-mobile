@@ -9,6 +9,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
+  ScrollView,
 } from 'react-native';
 import Markdown from 'react-native-markdown-display';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -34,6 +35,22 @@ interface ChatMessage {
   tools?: string[];
 }
 
+type ChatModelOption = {
+  id: client.ChatModelPreference;
+  label: string;
+  model?: string;
+  useLocal?: boolean;
+  useCodex?: boolean;
+};
+
+const CHAT_MODEL_OPTIONS: ChatModelOption[] = [
+  { id: 'claude-opus-4-7', label: 'Opus 4.7', model: 'claude-opus-4-7' },
+  { id: 'claude-opus-4-6', label: 'Opus 4.6', model: 'claude-opus-4-6' },
+  { id: 'claude-sonnet-4-6', label: 'Sonnet 4.6', model: 'claude-sonnet-4-6' },
+  { id: 'gpt-5.5', label: 'Codex (GPT-5.5)', useCodex: true },
+  { id: 'qwen-local', label: 'Qwen local', useLocal: true },
+];
+
 export function ChatScreen({ route, navigation }: Props) {
   const { sessionId: initialSessionId, restoreFilename, title } = route.params;
 
@@ -42,12 +59,22 @@ export function ChatScreen({ route, navigation }: Props) {
   const [sessionId, setSessionId] = useState<string | undefined>(initialSessionId);
   const [streaming, setStreaming] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [selectedModelId, setSelectedModelId] = useState<client.ChatModelPreference>('claude-opus-4-7');
 
   const abortRef = useRef<AbortController | null>(null);
   const flatListRef = useRef<FlatList>(null);
   const msgIdCounter = useRef(0);
 
   const nextId = () => `msg_${++msgIdCounter.current}`;
+  const selectedModel = CHAT_MODEL_OPTIONS.find((option) => option.id === selectedModelId) || CHAT_MODEL_OPTIONS[0];
+
+  useEffect(() => {
+    let cancelled = false;
+    client.getChatModelPreference().then((saved) => {
+      if (!cancelled) setSelectedModelId(saved);
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
 
   // Load existing session or restore from transcript
   useEffect(() => {
@@ -198,7 +225,12 @@ export function ChatScreen({ route, navigation }: Props) {
               break;
           }
         },
-        { signal: abort.signal },
+        {
+          model: selectedModel.model,
+          useLocal: selectedModel.useLocal,
+          useCodex: selectedModel.useCodex,
+          signal: abort.signal,
+        },
       );
     } catch (e: any) {
       if (e.name !== 'AbortError') {
@@ -348,6 +380,30 @@ export function ChatScreen({ route, navigation }: Props) {
         }
       />
 
+      <View style={styles.modelBar}>
+        <Text style={styles.modelBarLabel}>Model</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.modelChips}>
+          {CHAT_MODEL_OPTIONS.map((option) => {
+            const selected = option.id === selectedModelId;
+            return (
+              <TouchableOpacity
+                key={option.id}
+                style={[styles.modelChip, selected && styles.modelChipSelected]}
+                disabled={streaming}
+                onPress={() => {
+                  setSelectedModelId(option.id);
+                  client.setChatModelPreference(option.id).catch(() => {});
+                }}
+              >
+                <Text style={[styles.modelChipText, selected && styles.modelChipTextSelected]}>
+                  {option.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      </View>
+
       <View style={styles.inputArea}>
         <TextInput
           style={styles.input}
@@ -466,6 +522,42 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
     backgroundColor: colors.bgSecondary,
     gap: 8,
+  },
+  modelBar: {
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    backgroundColor: colors.bgSecondary,
+    paddingHorizontal: 12,
+    paddingTop: 10,
+  },
+  modelBarLabel: {
+    color: colors.textSecondary,
+    fontSize: 12,
+    marginBottom: 8,
+  },
+  modelChips: {
+    gap: 8,
+    paddingBottom: 10,
+  },
+  modelChip: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.bgPrimary,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  modelChipSelected: {
+    borderColor: colors.accent,
+    backgroundColor: colors.bgTertiary,
+  },
+  modelChipText: {
+    color: colors.textSecondary,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  modelChipTextSelected: {
+    color: colors.accent,
   },
   input: {
     flex: 1,
