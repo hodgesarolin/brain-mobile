@@ -8,7 +8,8 @@ const CHAT_MODEL_KEY = 'brain_chat_model';
 export type ChatModelPreference =
   | 'claude-opus-4-7'
   | 'claude-opus-4-6'
-  | 'claude-sonnet-4-5-20250929'
+  | 'claude-sonnet-4-6'
+  | 'gpt-5.5'
   | 'qwen-local';
 
 // ── XHR-based fetch replacement ──
@@ -106,7 +107,8 @@ export async function getChatModelPreference(): Promise<ChatModelPreference> {
   switch (stored) {
     case 'claude-opus-4-7':
     case 'claude-opus-4-6':
-    case 'claude-sonnet-4-5-20250929':
+    case 'claude-sonnet-4-6':
+    case 'gpt-5.5':
     case 'qwen-local':
       return stored;
     default:
@@ -315,6 +317,7 @@ export async function streamChat(
   options?: {
     model?: string;
     useLocal?: boolean;
+    useCodex?: boolean;
     tools?: boolean;
     signal?: AbortSignal;
   },
@@ -400,6 +403,7 @@ export async function streamChat(
       sessionId,
       model: options?.model,
       useLocal: options?.useLocal === true,
+      useCodex: options?.useCodex === true,
       tools: options?.tools ?? true,
     }));
   });

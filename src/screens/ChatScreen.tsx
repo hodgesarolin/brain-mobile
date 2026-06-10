@@ -40,12 +40,14 @@ type ChatModelOption = {
   label: string;
   model?: string;
   useLocal?: boolean;
+  useCodex?: boolean;
 };
 
 const CHAT_MODEL_OPTIONS: ChatModelOption[] = [
   { id: 'claude-opus-4-7', label: 'Opus 4.7', model: 'claude-opus-4-7' },
   { id: 'claude-opus-4-6', label: 'Opus 4.6', model: 'claude-opus-4-6' },
-  { id: 'claude-sonnet-4-5-20250929', label: 'Sonnet 4.5', model: 'claude-sonnet-4-5-20250929' },
+  { id: 'claude-sonnet-4-6', label: 'Sonnet 4.6', model: 'claude-sonnet-4-6' },
+  { id: 'gpt-5.5', label: 'Codex (GPT-5.5)', useCodex: true },
   { id: 'qwen-local', label: 'Qwen local', useLocal: true },
 ];
 
@@ -226,6 +228,7 @@ export function ChatScreen({ route, navigation }: Props) {
         {
           model: selectedModel.model,
           useLocal: selectedModel.useLocal,
+          useCodex: selectedModel.useCodex,
           signal: abort.signal,
         },
       );
